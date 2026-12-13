@@ -48,8 +48,9 @@ job "vaultwarden" {
       driver = "docker"
 
       config {
-        image = "vaultwarden/server:latest-alpine"
-        ports = ["http"]
+        image      = "vaultwarden/server:latest-alpine"
+        force_pull = true
+        ports      = ["http"]
 
         volumes = [
           "/mnt/storage/nomad/${NOMAD_JOB_NAME}/${NOMAD_TASK_NAME}:/data",
@@ -65,6 +66,8 @@ DOMAIN=https://{{ env "NOMAD_META_domain" }}
 DATABASE_URL=postgresql://{{ key "vaultwarden/db/user" }}:{{ key "vaultwarden/db/password" }}@master.postgres.service.consul:5432/{{ key "vaultwarden/db/name" }}
 SIGNUPS_ALLOWED=false
 INVITATIONS_ALLOWED=true
+
+IP_HEADER=X-Forwarded-For
 
 ENABLE_WEBSOCKET=true
 
@@ -87,8 +90,9 @@ EOF
       }
 
       resources {
-        cpu    = 500
-        memory = 500
+        cpu        = 500
+        memory     = 100
+        memory_max = 512
       }
     }
 
