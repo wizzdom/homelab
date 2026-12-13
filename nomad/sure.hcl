@@ -1,3 +1,8 @@
+variable "sure_version" {
+  type    = string
+  default = "0.7.7"
+}
+
 job "sure" {
   datacenters = ["dc1"]
   type        = "service"
@@ -46,7 +51,7 @@ job "sure" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/we-promise/sure:stable"
+        image = "ghcr.io/we-promise/sure:${var.sure_version}"
         ports = ["http"]
 
         volumes = [
@@ -65,6 +70,11 @@ ONBOARDING_STATE=closed
 APP_DOMAIN={{ env "NOMAD_META_domain" }}
 
 SECRET_KEY_BASE = {{ key "sure/secret_key/base" }}
+
+# ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY={{ key "sure/active_record/encryption/primary_key" }}
+# ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY={{ key "sure/active_record/encryption/deterministic_key" }}
+# ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT={{ key "sure/active_record/encryption/key_derivation_salt" }}
+
 SELF_HOSTED = "true"
 RAILS_FORCE_SSL = "false"
 RAILS_ASSUME_SSL = "true"
@@ -167,12 +177,12 @@ EOH
       driver = "docker"
 
       config {
-        image   = "ghcr.io/we-promise/sure:stable"
+        image   = "ghcr.io/we-promise/sure:${var.sure_version}"
         command = "bundle"
         args    = ["exec", "sidekiq"]
 
         volumes = [
-          "/mnt/storage/nomad/${NOMAD_JOB_NAME}/${NOMAD_TASK_NAME}:/rails/storage",
+          "/mnt/storage/nomad/${NOMAD_JOB_NAME}/app:/rails/storage",
           "/etc/localtime:/etc/localtime:ro"
         ]
       }
@@ -181,12 +191,16 @@ EOH
         destination = "local/env"
         env         = true
         data        = <<EOF
-PORT = {{ env "NOMAD_PORT_http" }}
 ONBOARDING_STATE=closed
 
 APP_DOMAIN={{ env "NOMAD_META_domain" }}
 
 SECRET_KEY_BASE = {{ key "sure/secret_key/base" }}
+
+# ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY={{ key "sure/active_record/encryption/primary_key" }}
+# ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY={{ key "sure/active_record/encryption/deterministic_key" }}
+# ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT={{ key "sure/active_record/encryption/key_derivation_salt" }}
+
 SELF_HOSTED = "true"
 RAILS_FORCE_SSL = "false"
 RAILS_ASSUME_SSL = "true"
