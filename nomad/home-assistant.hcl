@@ -8,6 +8,11 @@ job "home-assistant" {
 
   group "home-assistant" {
     count = 1
+    disconnect {
+      stop_on_client_after = "1m"
+    }
+    shutdown_delay = "10s"
+
 
     network {
       port "http" {
@@ -21,7 +26,7 @@ job "home-assistant" {
 
       check {
         type     = "http"
-        path     = "/" # no healthcheck endpoint, expecting a HTTP 405
+        path     = "/"
         interval = "60s"
         timeout  = "2s"
       }
@@ -40,14 +45,14 @@ job "home-assistant" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/home-assistant/home-assistant:stable"
-        ports = ["http"]
+        image      = "ghcr.io/home-assistant/home-assistant:stable"
+        force_pull = true
+        ports      = ["http"]
 
         volumes = [
           "/mnt/storage/nomad/${NOMAD_JOB_NAME}/config:/config:rw",
           "local/configuration.yaml:/config/configuration.yaml:ro",
           "/etc/localtime:/etc/localtime:ro",
-          "/run/dbus:/run/dbus:ro",
         ]
       }
 
@@ -63,7 +68,7 @@ http:
     - 192.168.0.0/16
 
 recorder:
-db_url: postgresql://{{ key "home-assistant/db/user"}}:{{ key "home-assistant/db/password"}}@master.postgres.service.consul:5432/{{ key "home-assistant/db/name" }}
+  db_url: postgresql://{{ key "home-assistant/db/user" }}:{{ key "home-assistant/db/password" | urlquery }}@master.postgres.service.consul:5432/{{ key "home-assistant/db/name" }}
 
 # Loads default set of integrations. Do not remove.
 default_config:
@@ -75,12 +80,14 @@ frontend:
 automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml
+template: !include templates.yaml
 EOF
       }
 
       resources {
-        cpu    = 500
-        memory = 1024
+        cpu        = 500
+        memory     = 2048
+        memory_max = 3072
       }
     }
 
