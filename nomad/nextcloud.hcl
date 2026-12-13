@@ -1,3 +1,8 @@
+variable "image_version" {
+  type    = string
+  default = "35-fpm-alpine"
+}
+
 job "nextcloud" {
   datacenters = ["dc1"]
   type        = "service"
@@ -7,7 +12,8 @@ job "nextcloud" {
   }
 
   group "web" {
-    count = 1
+    count          = 1
+    shutdown_delay = "10s"
 
     ephemeral_disk {
       size    = 2048 # MB
@@ -45,8 +51,9 @@ job "nextcloud" {
       driver = "docker"
 
       config {
-        image = "nextcloud:33-fpm-alpine"
-        ports = ["fpm"]
+        image      = "nextcloud:${var.image_version}"
+        ports      = ["fpm"]
+        force_pull = true
 
         volumes = [
           "${NOMAD_ALLOC_DIR}/data/html:/var/www/html",
@@ -81,6 +88,7 @@ NEXTCLOUD_TRUSTED_DOMAINS={{ env "NOMAD_META_domain" }}
 TRUSTED_PROXIES=10.0.0.0/8 172.17.0.0/16 192.168.0.0/16
 NEXTCLOUD_UPDATE=1
 NEXTCLOUD_INIT_HTACCESS=true
+NC_serverid={{ env "NOMAD_ALLOC_INDEX" }}
 
 {{- range service "nextcloud-valkey" }}
 REDIS_HOST={{ .Address }}
@@ -175,10 +183,12 @@ EOF
       }
 
       resources {
-        cpu    = 500
-        memory = 3072
+        cpu        = 500
+        memory     = 800
+        memory_max = 3072
       }
     }
+
     task "nginx" {
       driver = "docker"
       config {
@@ -196,6 +206,7 @@ EOF
         ]
         group_add = [82] # www-data in alpine
       }
+
       template {
         destination = "local/nginx.conf"
         data        = <<EOH
@@ -409,8 +420,9 @@ http {
 EOH
       }
       resources {
-        cpu    = 300
-        memory = 256
+        cpu        = 100
+        memory     = 50
+        memory_max = 300
       }
 
     }
@@ -425,7 +437,7 @@ EOH
       }
 
       config {
-        image   = "nextcloud:33-fpm-alpine"
+        image   = "nextcloud:${var.image_version}"
         command = "/bin/sh"
         args    = ["-c", "while true; do php -f /var/www/html/cron.php; sleep 300; done"] # cron job to run background tasks
         volumes = [
@@ -452,6 +464,7 @@ POSTGRES_HOST=master.postgres.service.consul
 REDIS_HOST={{ .Address }}
 REDIS_HOST_PORT={{ .Port }}
 {{- end }}
+NC_serverid={{ env "NOMAD_ALLOC_INDEX" }}
 EOF
       }
 
@@ -471,8 +484,9 @@ EOF
 
 
       resources {
-        cpu    = 200
-        memory = 400
+        cpu        = 200
+        memory     = 256
+        memory_max = 800
       }
     }
 
@@ -560,7 +574,8 @@ EOH
     }
 
     task "valkey" {
-      driver = "docker"
+      driver         = "docker"
+      shutdown_delay = "10s"
 
       config {
         image      = "valkey/valkey:9"
