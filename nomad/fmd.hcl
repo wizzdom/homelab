@@ -31,7 +31,7 @@ job "fmd" {
       driver = "docker"
 
       config {
-        image = "registry.gitlab.com/fmd-foss/fmd-server:0.15.0-alpine"
+        image = "registry.gitlab.com/fmd-foss/fmd-server:0.17.1-alpine"
         ports = ["http"]
 
         volumes = [
@@ -46,10 +46,7 @@ job "fmd" {
         data        = <<EOH
 DatabaseDir: "/var/lib/fmd-server/db/"
 
-PortInsecure: {{ env "NOMAD_PORT_http" }}
-
-# The length for the user IDs that are generated
-UserIdLength: 5
+PortInsecure: "{{ env "NOMAD_PORT_http" }}"
 
 # How many location points or pictures FMD Server should save per account
 MaxSavedLoc: 500
