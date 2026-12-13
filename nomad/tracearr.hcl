@@ -41,8 +41,9 @@ job "tracearr" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/connorgallopo/tracearr:latest"
-        ports = ["http"]
+        image      = "ghcr.io/connorgallopo/tracearr:latest"
+        ports      = ["http"]
+        force_pull = true
       }
 
       template {

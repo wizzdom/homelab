@@ -38,8 +38,9 @@ job "seerr" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/seerr-team/seerr:latest"
-        ports = ["http"]
+        image      = "ghcr.io/seerr-team/seerr:latest"
+        force_pull = true
+        ports      = ["http"]
 
         volumes = [
           "/mnt/storage/nomad/${NOMAD_JOB_NAME}/${NOMAD_TASK_NAME}:/app/config",
