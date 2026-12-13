@@ -7,7 +7,8 @@ job "jellyfin" {
   }
 
   group "jellyfin" {
-    count = 1
+    count          = 1
+    shutdown_delay = "20s"
 
     network {
       port "http" {
@@ -36,6 +37,13 @@ job "jellyfin" {
       ]
     }
 
+    update {
+      max_parallel     = 1
+      min_healthy_time = "15s"
+      # healthy_deadline = "10m"
+      # auto_revert      = true
+    }
+
     ephemeral_disk { # cache
       size    = 3000 # MB
       migrate = true
@@ -43,11 +51,13 @@ job "jellyfin" {
     }
 
     task "jellyfin" {
-      driver = "docker"
+      driver       = "docker"
+      kill_timeout = "30s" # sqlite be like
 
       resources {
-        cpu    = 1000
-        memory = 2048
+        cpu        = 1000
+        memory     = 2048
+        memory_max = 5120 # 5GB
       }
 
       config {
@@ -85,7 +95,7 @@ job "jellyfin" {
         TZ                          = "Europe/Dublin"
         SUP_GROUP_IDS               = "109,44,992"
         JELLYFIN_PublishedServerUrl = "https://${NOMAD_META_domain}"
-        DOCKER_MODS                 = "linuxserver/mods:jellyfin-opencl-intel"
+        # DOCKER_MODS                 = "linuxserver/mods:jellyfin-opencl-intel"
         # TODO: add jellyfin envvars for postgres once supported
       }
 
